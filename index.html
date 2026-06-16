@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#07111f" />
+  <title>Cykel Data Pro v4.2</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --bg: #07111f; --panel: #0f172a; --panel-soft: #172033; --text: #e5edf8;
+      --muted: #93a4ba; --line: rgba(255,255,255,.1); --brand: #38bdf8;
+      --brand-2: #22c55e; --danger: #fb7185; --warning: #fbbf24; --violet: #a78bfa;
+      --radius: 22px; --shadow: 0 18px 45px rgba(0,0,0,.35);
+    }
+    * { box-sizing: border-box; }
+    html, body { width:100%; max-width:100%; overflow-x:hidden; }
+    img, svg, canvas { max-width:100%; }
+    body { margin:0; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: radial-gradient(circle at top left, rgba(56,189,248,.22), transparent 32rem), radial-gradient(circle at top right, rgba(34,197,94,.14), transparent 24rem), var(--bg); color:var(--text); padding-bottom:110px; overflow-x:hidden; }
+    .app { max-width:1120px; margin:0 auto; padding:18px; }
+    header { position:sticky; top:0; z-index:10; margin:-18px -18px 18px; padding:18px; background:linear-gradient(180deg, rgba(7,17,31,.96), rgba(7,17,31,.72)); backdrop-filter:blur(18px); border-bottom:1px solid rgba(255,255,255,.06); }
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .logo { width:44px; height:44px; display:grid; place-items:center; border-radius:16px; background:linear-gradient(135deg,var(--brand),var(--brand-2)); box-shadow:var(--shadow); font-size:24px; }
+    h1 { font-size:22px; margin:0; letter-spacing:-.02em; } h2 { margin:0 0 14px; } .subtitle { margin:2px 0 0; color:var(--muted); font-size:13px; }
+    .btn { border:0; border-radius:999px; padding:11px 15px; color:#06111f; background:var(--brand); font-weight:750; cursor:pointer; min-height:44px; }
+    .btn.secondary { background:var(--panel-soft); color:var(--text); border:1px solid var(--line); } .btn.danger { background:rgba(251,113,133,.14); color:#fecdd3; border:1px solid rgba(251,113,133,.25); } .btn.full { width:100%; }
+    .section { display:none; animation:fade .18s ease; width:100%; min-width:0; } .section.active { display:block; } @keyframes fade { from { opacity:0; transform:translateY(4px);} to { opacity:1; transform:translateY(0);} }
+    .card { background:linear-gradient(180deg, rgba(15,23,42,.92), rgba(15,23,42,.74)); border:1px solid var(--line); border-radius:var(--radius); padding:18px; box-shadow:var(--shadow); min-width:0; }
+    .hero { display:grid; grid-template-columns:1.25fr .75fr; gap:16px; margin-bottom:18px; } .hero-card { min-height:190px; display:flex; flex-direction:column; justify-content:space-between; }
+    .big-number { font-size:clamp(42px,9vw,72px); line-height:.95; font-weight:850; letter-spacing:-.06em; margin:16px 0 0; }
+    .muted { color:var(--muted); } .pill { display:inline-flex; align-items:center; gap:8px; border:1px solid var(--line); background:rgba(255,255,255,.05); border-radius:999px; padding:8px 11px; color:var(--muted); font-size:13px; }
+    .progress { height:12px; background:rgba(255,255,255,.08); border-radius:999px; overflow:hidden; } .progress > div { height:100%; width:0; background:linear-gradient(90deg,var(--brand),var(--brand-2)); border-radius:inherit; transition:width .35s ease; }
+    .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:18px; } .stat { padding:15px; border-radius:20px; background:rgba(255,255,255,.055); border:1px solid var(--line); } .stat span { color:var(--muted); font-size:13px; } .stat strong { display:block; margin-top:8px; font-size:21px; letter-spacing:-.03em; }
+    .grid-2 { display:grid; grid-template-columns:.85fr 1.15fr; gap:16px; min-width:0; } .grid-3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; min-width:0; } .stack { display:grid; gap:14px; min-width:0; }
+    form { display:grid; gap:10px; } .field { display:grid; gap:6px; } label { color:var(--muted); font-size:13px; }
+    input, textarea, select { width:100%; min-height:46px; border-radius:15px; border:1px solid var(--line); background:rgba(255,255,255,.06); color:var(--text); padding:12px 13px; font-size:16px; outline:none; } textarea { min-height:86px; resize:vertical; } input:focus, textarea:focus, select:focus { border-color:rgba(56,189,248,.75); box-shadow:0 0 0 4px rgba(56,189,248,.1); }
+    .filters { display:grid; grid-template-columns:1fr 1fr 1fr 1.5fr; gap:10px; margin-bottom:14px; } .ride-list { display:grid; gap:10px; }
+    .ride-card { display:grid; grid-template-columns:1fr auto; gap:12px; align-items:center; padding:14px; border:1px solid var(--line); border-radius:18px; background:rgba(255,255,255,.05); } .ride-title { font-weight:780; font-size:17px; } .ride-meta { color:var(--muted); font-size:13px; margin-top:3px; } .ride-actions { display:flex; gap:7px; } .mini { min-height:36px; padding:8px 10px; font-size:13px; }
+    .calendar { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; } .day-name { color:var(--muted); text-align:center; font-size:12px; } .day { aspect-ratio:1; border-radius:14px; display:grid; place-items:center; border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--muted); font-size:13px; } .day.has-ride { background:linear-gradient(135deg, rgba(56,189,248,.28), rgba(34,197,94,.22)); color:var(--text); border-color:rgba(56,189,248,.42); font-weight:800; } .day.today { outline:2px solid var(--warning); }
+    .badge-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; } .badge { padding:12px; border-radius:18px; border:1px solid var(--line); background:rgba(255,255,255,.05); } .badge.locked { opacity:.45; filter:grayscale(1); } .badge strong { display:block; margin-bottom:4px; }
+    .record-list { display:grid; gap:10px; } .record { display:flex; justify-content:space-between; gap:12px; padding:12px; border-radius:16px; background:rgba(255,255,255,.05); border:1px solid var(--line); }
+    canvas { display:block; width:100% !important; height:100% !important; max-width:100%; } .chart-box { position:relative; width:100%; max-width:100%; height:320px; min-width:0; overflow:hidden; contain:size layout; } .charts { display:grid; grid-template-columns:1fr; gap:16px; min-width:0; } .map-wrap { height:clamp(320px, 58vh, 520px); min-height:320px; border-radius:20px; overflow:hidden; border:1px solid var(--line); background:rgba(255,255,255,.04); position:relative; } #routeMap { width:100%; height:100%; min-height:320px; } .route-fallback { width:100%; min-height:100%; display:grid; place-items:center; padding:14px; } .route-summary { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:12px; } .route-summary .stat { padding:12px; min-width:0; } .empty { text-align:center; color:var(--muted); padding:32px 14px; border:1px dashed var(--line); border-radius:20px; }
+    .bottom-nav { position:fixed; left:50%; bottom:max(12px, env(safe-area-inset-bottom)); transform:translateX(-50%); width:min(760px, calc(100% - 22px)); z-index:30; display:grid; grid-template-columns:repeat(6,1fr); gap:7px; padding:9px; border-radius:25px; border:1px solid var(--line); background:rgba(15,23,42,.88); backdrop-filter:blur(20px); box-shadow:var(--shadow); }
+    .nav-btn { background:transparent; color:var(--muted); border:0; border-radius:18px; padding:10px 4px; font-size:11px; font-weight:700; cursor:pointer; } .nav-btn.active { color:#06111f; background:linear-gradient(135deg,var(--brand),var(--brand-2)); } .nav-btn span { display:block; font-size:18px; margin-bottom:2px; }
+    @media (max-width:860px){ .hero,.grid-2{grid-template-columns:1fr;} .stats,.grid-3{grid-template-columns:1fr 1fr;} .filters{grid-template-columns:1fr 1fr;} .bottom-nav{grid-template-columns:repeat(6,minmax(54px,1fr)); overflow-x:auto;} }
+    @media (max-width:560px){ .chart-box{height:220px;} #analysis .grid-2, #analysis .grid-3, #charts .charts{grid-template-columns:1fr !important; width:100%;} .map-wrap{height:340px;} .route-summary{grid-template-columns:1fr 1fr;} .app{padding:12px; width:100%; max-width:100%;} header{margin:-14px -14px 14px; padding:14px;} .hide-mobile{display:none;} .stats,.badge-grid{grid-template-columns:1fr 1fr; gap:9px;} .grid-3{grid-template-columns:1fr; gap:12px;} .stat strong{font-size:18px;} .filters{grid-template-columns:1fr;} .ride-card{grid-template-columns:1fr;} .ride-actions{width:100%;} .ride-actions button{flex:1;} .card{padding:15px; border-radius:20px;} .bottom-nav{left:0; right:0; bottom:0; transform:none; width:100%; border-radius:22px 22px 0 0; grid-template-columns:repeat(6,minmax(56px,1fr)); gap:4px; padding-bottom:max(9px, env(safe-area-inset-bottom));} .nav-btn{font-size:10px; min-width:54px;} }
+    @media (max-width:380px){ .chart-box{height:200px;} .stats,.badge-grid,.route-summary{grid-template-columns:1fr;} .nav-btn span{font-size:16px;} }
+
+    /* v5.2 hardfix: mobile layout, chart sizing and import tab */
+    html, body { width:100%; max-width:100%; overflow-x:hidden; }
+    .section, .card, .stack, .grid-2, .grid-3, .charts { min-width:0; max-width:100%; }
+    #analysis .grid-3, #analysis .grid-2, #charts .charts, #import .grid-2 { width:100%; min-width:0; }
+    .chart-box { height: clamp(240px, 56vw, 340px); min-height:240px; max-height:360px; }
+    #analysis .chart-box { height: clamp(260px, 62vw, 360px); }
+    #routeMap, .route-fallback { min-height:320px; }
+    @media (max-width: 760px) {
+      #analysis .grid-3, #analysis .grid-2, #charts .charts, #import .grid-2 { grid-template-columns: 1fr !important; }
+      .bottom-nav { grid-template-columns: repeat(6, minmax(54px,1fr)); overflow-x:auto; -webkit-overflow-scrolling:touch; }
+    }
+    @media (max-width: 560px) {
+      .app { padding-left:10px; padding-right:10px; }
+      .chart-box { height:260px !important; }
+      #analysis .chart-box { height:300px !important; }
+      .map-wrap { height:360px !important; }
+      .bottom-nav { grid-template-columns: repeat(6, minmax(58px,1fr)); }
+    }
+  
+
+    /* v5.2 definitive mobile scale fix */
+    html, body { width:100%; max-width:100%; overflow-x:hidden; }
+    .app, .section, .card, .stack, .grid-2, .grid-3, .charts, .ride-list, .record-list { width:100%; max-width:100%; min-width:0; }
+    .card { overflow:hidden; }
+    #analysis.active, #charts.active { display:block; width:100%; max-width:100%; }
+    #analysis .stack, #charts .charts { display:flex; flex-direction:column; gap:16px; }
+    #analysis .grid-2, #analysis .grid-3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); width:100%; }
+    .chart-box { position:relative !important; display:block !important; width:100% !important; min-width:0 !important; max-width:100% !important; height:300px !important; min-height:260px !important; max-height:340px !important; overflow:hidden !important; contain:none !important; }
+    .chart-box canvas { position:absolute !important; inset:0 !important; display:block !important; width:100% !important; height:100% !important; max-width:100% !important; max-height:100% !important; }
+    @media (max-width: 760px) {
+      .app { padding-left:12px !important; padding-right:12px !important; }
+      #analysis .grid-2, #analysis .grid-3, #charts .charts, #import .grid-2 { display:flex !important; flex-direction:column !important; gap:14px !important; }
+      #analysis .card, #charts .card, #import .card { width:100% !important; max-width:100% !important; }
+      #analysis .badge-grid, #analysis .stats { grid-template-columns:1fr 1fr !important; }
+      .chart-box { height:280px !important; min-height:260px !important; }
+      #analysis .chart-box { height:300px !important; min-height:280px !important; }
+      .bottom-nav { width:100% !important; max-width:100% !important; left:0 !important; right:0 !important; transform:none !important; grid-template-columns:repeat(6,minmax(52px,1fr)) !important; overflow-x:auto !important; }
+    }
+    @media (max-width: 430px) {
+      .app { padding-left:10px !important; padding-right:10px !important; }
+      .card { padding:14px !important; }
+      #analysis .badge-grid { grid-template-columns:1fr !important; }
+      .record { flex-direction:column; align-items:flex-start; }
+      .chart-box { height:260px !important; }
+      #analysis .chart-box { height:280px !important; }
+    }
+
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header><div class="topbar"><div class="brand"><div class="logo">🚴</div><div><h1>Cykel Data Pro</h1><p class="subtitle">Mål, rekorder og træningsanalyse</p></div></div><button class="btn secondary hide-mobile" onclick="showSection('add')">+ Ny tur</button></div></header>
+
+    <section id="dashboard" class="section active">
+      <div class="hero">
+        <div class="card hero-card"><div><span class="pill">Denne måned</span><div class="big-number"><span id="monthKm">0</span><small style="font-size:.34em;letter-spacing:0"> km</small></div><p class="muted" id="monthText">Ingen ture endnu</p></div></div>
+        <div class="card stack"><div><span class="pill">Månedsmål</span><h2 style="margin-top:14px"><span id="goalProgressText">0 / 0 km</span></h2><div class="progress"><div id="goalBar"></div></div></div><div class="field"><label for="monthlyGoal">Månedsmål i km</label><input id="monthlyGoal" type="number" placeholder="fx 500" oninput="saveSettings()" /></div><div><span class="pill">Årsmål</span><h2 style="margin-top:14px"><span id="yearGoalProgressText">0 / 0 km</span></h2><div class="progress"><div id="yearGoalBar"></div></div></div><div class="field"><label for="yearlyGoal">Årsmål i km</label><input id="yearlyGoal" type="number" placeholder="fx 5000" oninput="saveSettings()" /></div></div>
+      </div>
+      <div class="stats"><div class="stat"><span>Total km</span><strong id="totalKm">0</strong></div><div class="stat"><span>Antal ture</span><strong id="rideCount">0</strong></div><div class="stat"><span>Aktuel streak</span><strong id="currentStreak">0 uger</strong></div><div class="stat"><span>Træningsload</span><strong id="trainingLoad">0</strong></div></div>
+      <div class="grid-2"><div class="card"><h2>Seneste ture</h2><div id="latestRides" class="ride-list"></div></div><div class="card"><h2>Personlige rekorder</h2><div id="records" class="record-list"></div></div></div>
+    </section>
+
+    <section id="add" class="section"><div class="grid-2"><div class="card"><h2>Tilføj tur</h2><form id="rideForm"><input type="hidden" id="editId" /><div class="field"><label>Dato</label><input type="date" id="date" required /></div><div class="field"><label>Distance km</label><input type="number" id="distance" step="0.1" required /></div><div class="field"><label>Tid minutter</label><input type="number" id="duration" required /></div><div class="field"><label>Højdemeter</label><input type="number" id="elevation" /></div><div class="field"><label>Puls</label><input type="number" id="heartRate" /></div><div class="field"><label>Watt</label><input type="number" id="power" /></div><div class="field"><label>Type</label><select id="rideType"><option>Landevej</option><option>Gravel</option><option>MTB</option><option>Hometrainer</option><option>Pendling</option><option>Andet</option></select></div><div class="field"><label>Følelse</label><select id="effort"><option>Let</option><option>Moderat</option><option>Hård</option><option>Meget hård</option></select></div><div class="field"><label>Noter</label><textarea id="notes"></textarea></div><button class="btn full" type="submit" id="submitBtn">Gem tur</button><button class="btn secondary full" type="button" onclick="cancelEdit()">Annuller</button></form></div><div class="card"><h2>Backup</h2><p class="muted">Eksportér dine data som JSON, eller importér en backup igen.</p><button class="btn" onclick="exportData()">Eksportér backup</button><input style="margin-top:12px" type="file" id="importFile" accept=".json" onchange="importData(event)" /></div></div></section>
+
+    <section id="rides" class="section"><div class="card"><h2>Alle ture</h2><div class="filters"><input id="filterMonth" type="month" onchange="render()" /><input id="filterYear" type="number" placeholder="År, fx 2026" oninput="render()" /><select id="filterType" onchange="render()"><option value="">Alle typer</option><option>Landevej</option><option>Gravel</option><option>MTB</option><option>Hometrainer</option><option>Pendling</option><option>Andet</option></select><input id="filterSearch" type="search" placeholder="Søg i noter/type" oninput="render()" /></div><button class="btn secondary" onclick="clearFilters()">Ryd filtre</button><div id="rideList" class="ride-list" style="margin-top:14px"></div></div></section>
+
+    <section id="analysis" class="section"><div class="stack"><div class="grid-3"><div class="card"><h2>Kalender</h2><p class="muted" id="calendarTitle"></p><div id="calendar" class="calendar"></div></div><div class="card"><h2>Badges</h2><div id="badges" class="badge-grid"></div></div><div class="card"><h2>Analyse</h2><div id="analysisText" class="record-list"></div></div></div><div class="grid-2"><div class="card"><h2>Turtyper</h2><div class="chart-box"><canvas id="typeChart"></canvas></div></div><div class="card"><h2>Indsatsniveau</h2><div class="chart-box"><canvas id="effortChart"></canvas></div></div></div></div></section>
+
+    <section id="charts" class="section"><div class="charts"><div class="card"><h2>Distance</h2><div class="chart-box"><canvas id="distanceChart"></canvas></div></div><div class="card"><h2>Gennemsnitsfart</h2><div class="chart-box"><canvas id="speedChart"></canvas></div></div><div class="card"><h2>Højdemeter</h2><div class="chart-box"><canvas id="elevationChart"></canvas></div></div><div class="card"><h2>Træningsload pr. tur</h2><div class="chart-box"><canvas id="loadChart"></canvas></div></div></div></section>
+
+
+    <section id="import" class="section"><div class="grid-2"><div class="card"><h2>Import</h2><p class="muted">Importer Garmin/Strava-filer. GPX og TCX kan læses direkte. FIT er markeret som eksperimentel og kræver en simpel browser-kompatibel fil.</p><div class="field"><label>GPX-fil</label><input type="file" accept=".gpx,.xml" onchange="importGpx(event)" /></div><div class="field"><label>TCX-fil</label><input type="file" accept=".tcx,.xml" onchange="importTcx(event)" /></div><div class="field"><label>FIT-fil</label><input type="file" accept=".fit" onchange="importFit(event)" /></div><p class="muted" id="gpxStatus"></p><p class="muted" id="importStatus"></p><button class="btn full" onclick="showSection('add')">Gennemse og gem importeret tur</button></div><div class="card"><h2>Rute-preview</h2><p class="muted">Når du importerer en fil med GPS-punkter, vises ruten her og gemmes sammen med turen.</p><div class="map-wrap"><div id="importRoutePreview" class="route-fallback"><div class="empty">Vælg en GPX/TCX-fil for at vise en rute.</div></div></div></div></div></section>
+    <section id="map" class="section"><div class="stack"><div class="card"><h2>Kort & GPX-ruter</h2><p class="muted">Vælg en tur med GPX-rute for at se den på kortet.</p><div class="field"><label>Vælg rute</label><select id="routeSelect" onchange="showSelectedRoute()"></select></div><div class="map-wrap"><div id="routeMap"></div></div><div id="routeSummary" class="route-summary"></div></div></div></section>
+  </div>
+  <nav class="bottom-nav"><button class="nav-btn active" onclick="showSection('dashboard')"><span>📊</span>Home</button><button class="nav-btn" onclick="showSection('add')"><span>➕</span>Ny tur</button><button class="nav-btn" onclick="showSection('rides')"><span>🚴</span>Ture</button><button class="nav-btn" onclick="showSection('analysis')"><span>🏆</span>Analyse</button><button class="nav-btn" onclick="showSection('charts')"><span>📈</span>Grafer</button><button class="nav-btn" onclick="showSection('import')"><span>📥</span>Import</button></nav>
+
+  <script>
+    let rides = JSON.parse(localStorage.getItem("rides")) || [];
+    let distanceChart, speedChart, elevationChart, loadChart, typeChart, effortChart;
+    let pendingRoute = null;
+    let routeMap = null;
+    let routeLayer = null;
+    const form = document.getElementById("rideForm");
+    const monthlyGoal = document.getElementById("monthlyGoal");
+    const yearlyGoal = document.getElementById("yearlyGoal");
+    monthlyGoal.value = localStorage.getItem("monthlyGoal") || "";
+    yearlyGoal.value = localStorage.getItem("yearlyGoal") || "";
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("service-worker.js");
+
+    form.addEventListener("submit", function(e) {
+      e.preventDefault();
+      const editId = document.getElementById("editId").value;
+      const existingRide = editId ? rides.find(r => r.id === Number(editId)) : null;
+      const ride = { id: editId ? Number(editId) : Date.now(), date: document.getElementById("date").value, distance: Number(document.getElementById("distance").value), duration: Number(document.getElementById("duration").value), elevation: Number(document.getElementById("elevation").value || 0), heartRate: Number(document.getElementById("heartRate").value || 0), power: Number(document.getElementById("power").value || 0), type: document.getElementById("rideType").value, effort: document.getElementById("effort").value, notes: document.getElementById("notes").value, route: pendingRoute || (existingRide && existingRide.route) || null };
+      pendingRoute = null;
+      const gpxEl=document.getElementById("gpxStatus"); if(gpxEl) gpxEl.textContent = ""; const importEl=document.getElementById("importStatus"); if(importEl) importEl.textContent="";
+      rides = editId ? rides.map(r => r.id === Number(editId) ? ride : r) : [...rides, ride];
+      saveAndRender(); cancelEdit(); showSection("dashboard");
+    });
+
+    function showSection(id) { document.querySelectorAll(".section").forEach(s => s.classList.remove("active")); document.getElementById(id).classList.add("active"); document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active")); const activeBtn = [...document.querySelectorAll(".nav-btn")].find(b => b.getAttribute("onclick").includes(id)); if(activeBtn) activeBtn.classList.add("active"); requestAnimationFrame(() => requestAnimationFrame(() => { if (id === "charts") renderCharts(); if (id === "analysis") renderAnalysisCharts(); if (id === "map") renderMapSection(true); if (id === "import") renderImportPreview(); })); window.scrollTo({ top:0, behavior:"smooth" }); }
+    function saveSettings(){ localStorage.setItem("monthlyGoal", monthlyGoal.value); localStorage.setItem("yearlyGoal", yearlyGoal.value); render(); }
+    function saveAndRender(){ localStorage.setItem("rides", JSON.stringify(rides)); render(); }
+    function getSpeed(r){ return r.duration > 0 ? r.distance / (r.duration / 60) : 0; }
+    function loadForRide(r){ const effortFactor = {"Let":1,"Moderat":1.4,"Hård":1.8,"Meget hård":2.2}[r.effort || "Moderat"] || 1.4; const base = r.duration * effortFactor; const powerBonus = r.power ? r.power / 10 : 0; const elevationBonus = (r.elevation || 0) / 50; return Math.round(base + powerBonus + elevationBonus); }
+    function monthKey(){ return new Date().toISOString().slice(0,7); } function yearKey(){ return String(new Date().getFullYear()); }
+    function dateKey(d){ return new Date(d).toISOString().slice(0,10); }
+    function filteredRides(){ const month = document.getElementById("filterMonth").value; const year = document.getElementById("filterYear").value; const type = document.getElementById("filterType").value; const search = document.getElementById("filterSearch").value.toLowerCase(); return [...rides].sort((a,b)=>new Date(b.date)-new Date(a.date)).filter(r => (!month || r.date.startsWith(month)) && (!year || r.date.startsWith(year)) && (!type || (r.type || "") === type) && (!search || `${r.notes||""} ${r.type||""} ${r.effort||""}`.toLowerCase().includes(search))); }
+    function clearFilters(){ document.getElementById("filterMonth").value=""; document.getElementById("filterYear").value=""; document.getElementById("filterType").value=""; document.getElementById("filterSearch").value=""; render(); }
+
+    function render(){ rides.sort((a,b)=>new Date(a.date)-new Date(b.date)); const totalKm = sum(rides,"distance"); const totalMin = sum(rides,"duration"); const monthRides = rides.filter(r=>r.date.startsWith(monthKey())); const yearRides = rides.filter(r=>r.date.startsWith(yearKey())); const monthKm = sum(monthRides,"distance"); const yearKm = sum(yearRides,"distance"); const mGoal = Number(monthlyGoal.value || 0); const yGoal = Number(yearlyGoal.value || 0); const mPct = mGoal > 0 ? Math.min(100, monthKm / mGoal * 100) : 0; const yPct = yGoal > 0 ? Math.min(100, yearKm / yGoal * 100) : 0;
+      document.getElementById("totalKm").textContent = totalKm.toFixed(1); document.getElementById("rideCount").textContent = rides.length; document.getElementById("monthKm").textContent = monthKm.toFixed(1); document.getElementById("monthText").textContent = getCoachLine(monthRides, monthKm, mGoal); document.getElementById("goalProgressText").textContent = `${monthKm.toFixed(1)} / ${mGoal || 0} km`; document.getElementById("goalBar").style.width = mPct + "%"; document.getElementById("yearGoalProgressText").textContent = `${yearKm.toFixed(1)} / ${yGoal || 0} km`; document.getElementById("yearGoalBar").style.width = yPct + "%"; document.getElementById("currentStreak").textContent = weeklyStreak() + " uger"; document.getElementById("trainingLoad").textContent = sum(monthRides.map(r=>({load:loadForRide(r)})),"load");
+      renderRideLists(); renderRecords(); renderCalendar(); renderBadges(); renderAnalysisText(); renderMapSection(false); const active=document.querySelector(".section.active")?.id; if(active === "charts") renderCharts(); if(active === "analysis") renderAnalysisCharts(); if(active === "import") renderImportPreview(); }
+    function sum(arr,key){ return arr.reduce((s,x)=>s+Number(x[key]||0),0); }
+    function getCoachLine(monthRides, monthKm, goal){ if(!rides.length) return "Tilføj din første tur for at starte."; if(goal && monthKm >= goal) return "Månedsmålet er nået. Stærkt kørt."; if(monthRides.length >= 8) return "Du har en solid træningsrytme denne måned."; if(monthKm > 0) return "Godt arbejde — fortsæt rytmen."; return "Ingen ture denne måned endnu."; }
+
+    function rideCard(r){ const speed = getSpeed(r).toFixed(1); return `<div class="ride-card"><div><div class="ride-title">${r.distance} km · ${r.type || "Tur"}</div><div class="ride-meta">${r.date} · ${r.duration} min · ${speed} km/t · ${r.elevation || 0} hm · ${r.effort || "Moderat"}</div>${r.notes ? `<div class="ride-meta">${escapeHtml(r.notes)}</div>` : ""}</div><div class="ride-actions">${r.route && r.route.points ? `<button class="btn secondary mini" onclick="openRideMap(${r.id})">Kort</button>` : ""}<button class="btn secondary mini" onclick="editRide(${r.id})">Rediger</button><button class="btn danger mini" onclick="deleteRide(${r.id})">Slet</button></div></div>`; }
+    function renderRideLists(){ const latest = [...rides].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,4); document.getElementById("latestRides").innerHTML = latest.length ? latest.map(rideCard).join("") : `<div class="empty">Ingen ture endnu. Tryk på “Ny tur”.</div>`; const list = filteredRides(); document.getElementById("rideList").innerHTML = list.length ? list.map(rideCard).join("") : `<div class="empty">Ingen ture matcher dine filtre.</div>`; }
+    function renderRecords(){ const longest = maxRide(r=>r.distance); const fastest = maxRide(r=>getSpeed(r)); const elevation = maxRide(r=>r.elevation || 0); const bestLoad = maxRide(r=>loadForRide(r)); const rows = [["🏆 Længste tur", longest, r=>`${r.distance.toFixed(1)} km`],["⚡ Hurtigste fart", fastest, r=>`${getSpeed(r).toFixed(1)} km/t`],["⛰️ Flest højdemeter", elevation, r=>`${r.elevation || 0} hm`],["🔥 Højeste load", bestLoad, r=>`${loadForRide(r)}`]]; document.getElementById("records").innerHTML = rows.map(([label,r,fmt]) => `<div class="record"><span>${label}</span><strong>${r ? fmt(r) : "-"}</strong></div>`).join(""); }
+    function maxRide(fn){ return rides.length ? [...rides].sort((a,b)=>fn(b)-fn(a))[0] : null; }
+    function weeklyStreak(){ if(!rides.length) return 0; const weeks = new Set(rides.map(r=>weekId(new Date(r.date)))); let d = new Date(); let count = 0; while(weeks.has(weekId(d))){ count++; d.setDate(d.getDate() - 7); } return count; }
+    function weekId(d){ const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = x.getUTCDay() || 7; x.setUTCDate(x.getUTCDate() + 4 - day); const yearStart = new Date(Date.UTC(x.getUTCFullYear(),0,1)); const week = Math.ceil((((x - yearStart) / 86400000) + 1) / 7); return `${x.getUTCFullYear()}-${week}`; }
+
+    function renderCalendar(){ const now = new Date(); const first = new Date(now.getFullYear(), now.getMonth(), 1); const last = new Date(now.getFullYear(), now.getMonth() + 1, 0); const rideDates = new Set(rides.map(r=>r.date)); const names = ["M","T","O","T","F","L","S"]; let html = names.map(n=>`<div class="day-name">${n}</div>`).join(""); let startBlank = (first.getDay()+6)%7; for(let i=0;i<startBlank;i++) html += `<div></div>`; for(let d=1; d<=last.getDate(); d++){ const key = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`; const cls = `${rideDates.has(key)?"has-ride":""} ${key===dateKey(now)?"today":""}`; html += `<div class="day ${cls}" title="${key}">${d}</div>`; } document.getElementById("calendarTitle").textContent = now.toLocaleDateString("da-DK", { month:"long", year:"numeric" }); document.getElementById("calendar").innerHTML = html; }
+    function renderBadges(){ const totalKm=sum(rides,"distance"), totalHm=sum(rides,"elevation"), count=rides.length, longest=maxRide(r=>r.distance), streak=weeklyStreak(); const badgeData = [{icon:"🚴",name:"Første tur",ok:count>=1,desc:"Gem din første tur"},{icon:"💯",name:"100 km",ok:totalKm>=100,desc:"100 km samlet"},{icon:"🏔️",name:"10.000 hm",ok:totalHm>=10000,desc:"10.000 højdemeter"},{icon:"🔥",name:"4-ugers streak",ok:streak>=4,desc:"4 uger i træk"},{icon:"🏁",name:"Langtur",ok:longest && longest.distance>=100,desc:"En tur på 100 km"},{icon:"📅",name:"10 ture",ok:count>=10,desc:"10 registrerede ture"}]; document.getElementById("badges").innerHTML = badgeData.map(b=>`<div class="badge ${b.ok?"":"locked"}"><strong>${b.icon} ${b.name}</strong><span class="muted">${b.desc}</span></div>`).join(""); }
+    function renderAnalysisText(){ const last7 = rides.filter(r => (new Date() - new Date(r.date)) / 86400000 <= 7); const last30 = rides.filter(r => (new Date() - new Date(r.date)) / 86400000 <= 30); const avgSpeed = rides.length ? rides.reduce((s,r)=>s+getSpeed(r),0)/rides.length : 0; const text = [["Sidste 7 dage", `${last7.length} ture · ${sum(last7,"distance").toFixed(1)} km`],["Sidste 30 dage", `${last30.length} ture · ${sum(last30,"distance").toFixed(1)} km`],["Gns. fart", `${avgSpeed.toFixed(1)} km/t`],["Samlet højdemeter", `${sum(rides,"elevation").toFixed(0)} hm`]]; document.getElementById("analysisText").innerHTML = text.map(([a,b])=>`<div class="record"><span>${a}</span><strong>${b}</strong></div>`).join(""); }
+
+    function editRide(id){ const r=rides.find(x=>x.id===id); if(!r) return; document.getElementById("editId").value=r.id; document.getElementById("date").value=r.date; document.getElementById("distance").value=r.distance; document.getElementById("duration").value=r.duration; document.getElementById("elevation").value=r.elevation; document.getElementById("heartRate").value=r.heartRate; document.getElementById("power").value=r.power; document.getElementById("rideType").value=r.type || "Landevej"; document.getElementById("effort").value=r.effort || "Moderat"; document.getElementById("notes").value=r.notes || ""; document.getElementById("submitBtn").textContent="Opdater tur"; showSection("add"); }
+    function cancelEdit(){ form.reset(); document.getElementById("editId").value=""; document.getElementById("submitBtn").textContent="Gem tur"; }
+    function deleteRide(id){ if(confirm("Slet denne tur?")){ rides=rides.filter(r=>r.id!==id); saveAndRender(); } }
+    function exportData(){ const blob=new Blob([JSON.stringify(rides,null,2)],{type:"application/json"}); const link=document.createElement("a"); link.href=URL.createObjectURL(blob); link.download="cykel-data-backup.json"; link.click(); }
+    function importData(event){ const file=event.target.files[0]; if(!file) return; const reader=new FileReader(); reader.onload=e=>{ try{ const imported=JSON.parse(e.target.result); if(!Array.isArray(imported)) throw new Error(); rides=imported; saveAndRender(); alert("Data importeret."); } catch { alert("Kunne ikke importere filen."); } }; reader.readAsText(file); }
+
+    function resetCanvas(id){ const oldCanvas=document.getElementById(id); if(!oldCanvas) return null; const clone=oldCanvas.cloneNode(false); oldCanvas.parentNode.replaceChild(clone, oldCanvas); return clone; }
+    function chartOptions(){ const mobile = window.innerWidth < 760; return { responsive:true, maintainAspectRatio:false, resizeDelay:80, layout:{padding:{top:6,right:mobile?2:10,bottom:mobile?0:4,left:mobile?0:6}}, plugins:{legend:{position:mobile?"bottom":"top", labels:{color:"#e5edf8", boxWidth:mobile?10:14, font:{size:mobile?10:12}}}}, scales:{x:{ticks:{color:"#93a4ba", maxRotation:0, autoSkip:true, maxTicksLimit:mobile ? 3 : 8, font:{size:mobile?9:12}},grid:{color:"rgba(255,255,255,.06)"}},y:{beginAtZero:true,ticks:{color:"#93a4ba", maxTicksLimit:mobile ? 4 : 8, font:{size:mobile?9:12}},grid:{color:"rgba(255,255,255,.06)"}}} }; }
+    function renderCharts(){ const section=document.getElementById("charts"); const box = document.querySelector("#charts .chart-box"); if(!section.classList.contains("active") || !box || box.getBoundingClientRect().width < 40) return; const r=[...rides].sort((a,b)=>new Date(a.date)-new Date(b.date)); const labels=r.map(x=>x.date); if(distanceChart)distanceChart.destroy(); if(speedChart)speedChart.destroy(); if(elevationChart)elevationChart.destroy(); if(loadChart)loadChart.destroy(); distanceChart=new Chart(resetCanvas("distanceChart"),{type:"line",data:{labels,datasets:[{label:"Distance km",data:r.map(x=>x.distance),borderWidth:3,tension:.35,pointRadius:window.innerWidth<760?2:3}]},options:chartOptions()}); speedChart=new Chart(resetCanvas("speedChart"),{type:"line",data:{labels,datasets:[{label:"Gns. fart km/t",data:r.map(x=>Number(getSpeed(x).toFixed(1))),borderWidth:3,tension:.35,pointRadius:window.innerWidth<760?2:3}]},options:chartOptions()}); elevationChart=new Chart(resetCanvas("elevationChart"),{type:"bar",data:{labels,datasets:[{label:"Højdemeter",data:r.map(x=>x.elevation),borderWidth:1}]},options:chartOptions()}); loadChart=new Chart(resetCanvas("loadChart"),{type:"line",data:{labels,datasets:[{label:"Træningsload",data:r.map(loadForRide),borderWidth:3,tension:.35,pointRadius:window.innerWidth<760?2:3}]},options:chartOptions()}); }
+    function countBy(key){ return rides.reduce((m,r)=>{ const k=r[key] || "Ukendt"; m[k]=(m[k]||0)+1; return m; },{}); }
+    function renderAnalysisCharts(){ const section=document.getElementById("analysis"); const box = document.querySelector("#analysis .chart-box"); if(!section.classList.contains("active") || !box || box.getBoundingClientRect().width < 40) return; const types=countBy("type"), efforts=countBy("effort"); const mobile = window.innerWidth < 760; const opts={responsive:true,maintainAspectRatio:false,resizeDelay:80,layout:{padding:mobile?2:8},plugins:{legend:{position:"bottom",labels:{color:"#e5edf8", boxWidth:mobile?10:14, font:{size:mobile?10:12}}}}}; if(typeChart)typeChart.destroy(); if(effortChart)effortChart.destroy(); typeChart=new Chart(resetCanvas("typeChart"),{type:"doughnut",data:{labels:Object.keys(types),datasets:[{label:"Ture",data:Object.values(types)}]},options:opts}); effortChart=new Chart(resetCanvas("effortChart"),{type:"doughnut",data:{labels:Object.keys(efforts),datasets:[{label:"Ture",data:Object.values(efforts)}]},options:opts}); }
+
+    function importGpx(event){
+      const file = event.target.files[0];
+      if(!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const result = parseGpx(e.target.result);
+          applyImportedActivity(result, file.name, "GPX");
+        } catch(err) {
+          setImportStatus("Kunne ikke læse GPX-filen. Tjek at filen indeholder trackpoints.");
+        }
+      };
+      reader.readAsText(file);
+    }
+    function parseGpx(text){
+      const xml = new DOMParser().parseFromString(text, "application/xml");
+      const nodes = [...xml.querySelectorAll("trkpt, rtept")];
+      const raw = nodes.map(n => {
+        const lat = Number(n.getAttribute("lat"));
+        const lon = Number(n.getAttribute("lon"));
+        const eleNode = n.querySelector("ele");
+        const timeNode = n.querySelector("time");
+        return { lat, lon, ele: eleNode ? Number(eleNode.textContent) : null, time: timeNode ? timeNode.textContent : null };
+      }).filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lon));
+      return buildActivityFromRaw(raw);
+    }
+    function haversine(a,b){
+      const R=6371, toRad=x=>x*Math.PI/180;
+      const dLat=toRad(b.lat-a.lat), dLon=toRad(b.lon-a.lon);
+      const s=Math.sin(dLat/2)**2 + Math.cos(toRad(a.lat))*Math.cos(toRad(b.lat))*Math.sin(dLon/2)**2;
+      return 2*R*Math.asin(Math.sqrt(s));
+    }
+    function simplifyPoints(points, maxPoints){
+      if(points.length <= maxPoints) return points;
+      const step = Math.ceil(points.length / maxPoints);
+      const reduced = points.filter((_,i)=>i % step === 0);
+      const last = points[points.length-1];
+      if(reduced[reduced.length-1] !== last) reduced.push(last);
+      return reduced;
+    }
+    function round6(n){ return Math.round(n * 1000000) / 1000000; }
+    function renderMapSection(updateMap = true){
+      const select = document.getElementById("routeSelect");
+      if(!select) return;
+      const routed = [...rides].filter(r => r.route && r.route.points && r.route.points.length).sort((a,b)=>new Date(b.date)-new Date(a.date));
+      const current = select.value;
+      select.innerHTML = routed.length ? routed.map(r => `<option value="${r.id}">${r.date} · ${r.distance} km · ${r.type || "Tur"}</option>`).join("") : `<option value="">Ingen GPX-ruter endnu</option>`;
+      if(current && routed.some(r => String(r.id) === current)) select.value = current;
+      if(updateMap) showSelectedRoute();
+    }
+    function initMap(){
+      if(routeMap) return true;
+      if(typeof L === "undefined") return false;
+      routeMap = L.map("routeMap", { scrollWheelZoom:false, zoomControl:true }).setView([56.2639, 9.5018], 6);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom:19, attribution:"&copy; OpenStreetMap" }).addTo(routeMap);
+      setTimeout(()=>routeMap.invalidateSize(), 120);
+      return true;
+    }
+    function showSelectedRoute(){
+      const select = document.getElementById("routeSelect");
+      const summary = document.getElementById("routeSummary");
+      const target = document.getElementById("routeMap");
+      if(!select || !select.value){ if(target) target.innerHTML = `<div class="route-fallback"><div class="empty">Importer en GPX-fil på “Ny tur” for at vise ruter her.</div></div>`; if(summary) summary.innerHTML = ""; return; }
+      const ride = rides.find(r => String(r.id) === String(select.value));
+      if(!ride || !ride.route || !ride.route.points){ if(target) target.innerHTML = `<div class="route-fallback"><div class="empty">Denne tur har ingen rutedata.</div></div>`; return; }
+      // Stabil PWA-visning: brug lokal SVG-rute som standard. Den kræver ikke Leaflet, kort-tiles eller netværksadgang.
+      renderRouteFallback(ride);
+      summary.innerHTML = `<div class="stat"><span>Distance</span><strong>${ride.distance} km</strong></div><div class="stat"><span>Tid</span><strong>${ride.duration} min</strong></div><div class="stat"><span>Højdemeter</span><strong>${ride.elevation || 0} hm</strong></div><div class="stat"><span>Kilde</span><strong>${escapeHtml(ride.route.source || "GPX")}</strong></div>`;
+    }
+    function renderRouteFallback(ride){
+      const target = document.getElementById("routeMap");
+      if(!target || !ride || !ride.route) return;
+      renderRouteSvgInto(target, ride.route.points || [], "Lokal rutevisning");
+    }
+    function renderRouteSvgInto(target, pts, label){
+      if(!target || !pts || !pts.length) return;
+      const lats = pts.map(p=>p[0]), lons = pts.map(p=>p[1]);
+      const minLat = Math.min(...lats), maxLat = Math.max(...lats), minLon = Math.min(...lons), maxLon = Math.max(...lons);
+      const w = 360, h = 260, pad = 22;
+      const dx = Math.max(0.000001, maxLon - minLon), dy = Math.max(0.000001, maxLat - minLat);
+      const coords = pts.map(([lat,lon]) => {
+        const x = pad + ((lon - minLon) / dx) * (w - pad*2);
+        const y = h - pad - ((lat - minLat) / dy) * (h - pad*2);
+        return [Number(x.toFixed(1)), Number(y.toFixed(1))];
+      });
+      const poly = coords.map(([x,y]) => `${x},${y}`).join(" ");
+      const [sx,sy] = coords[0];
+      const [ex,ey] = coords[coords.length-1];
+      target.innerHTML = `<div class="route-fallback"><div style="width:100%"><svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;max-height:310px"><rect width="${w}" height="${h}" rx="22" fill="rgba(255,255,255,.045)"/><polyline points="${poly}" fill="none" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${sx}" cy="${sy}" r="6" fill="#22c55e"/><circle cx="${ex}" cy="${ey}" r="6" fill="#fb7185"/></svg><p class="muted" style="text-align:center;margin:10px 0 0">${label || "Lokal rutevisning"}. Virker i den installerede app uden kort-tiles eller internet.</p></div></div>`;
+    }
+    function openRideMap(id){ showSection("map"); setTimeout(()=>{ const select=document.getElementById("routeSelect"); if(select){ select.value=String(id); showSelectedRoute(); } }, 160); }
+
+    function escapeHtml(text){ return String(text).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c])); }
+    let resizeTimer; window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { const active = document.querySelector(".section.active")?.id; if(active === "charts") renderCharts(); if(active === "analysis") renderAnalysisCharts(); if(active === "map") renderMapSection(false); if(active === "import") renderImportPreview(); }, 180); });
+    render();
+  </script>
+</body>
+</html>
